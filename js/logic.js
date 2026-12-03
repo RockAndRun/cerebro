@@ -206,7 +206,43 @@
     return chosen.map(c => c.id);
   }
 
+  // Resumen de los entrenos con inicio en [desde, hasta) (ms): por juego y contexto del cuestionario previo.
+  function evolucion(sesiones, desde, hasta) {
+    const ses = sesiones
+      .filter(s => s.tipo === 'entreno' && +new Date(s.inicio) >= desde && +new Date(s.inicio) < hasta)
+      .sort((a, b) => (a.inicio < b.inicio ? -1 : 1));
+    const juegos = {};
+    for (const s of ses) {
+      for (const [id, r] of Object.entries(s.resultados || {})) {
+        if (r.error || r.perf == null) continue;
+        const j = juegos[id] || (juegos[id] = { perfs: [], niveles: [], nivelIni: r.nivel });
+        j.perfs.push(r.perf);
+        j.niveles.push(r.nuevoNivel ?? r.nivel);
+      }
+    }
+    const conJuegos = ses.filter(s => Object.keys(s.resultados || {}).length);
+    const ck = conJuegos.map(s => s.checkin || {});
+    return {
+      sesiones: conJuegos.length,
+      finde: conJuegos.filter(s => [0, 6].includes(new Date(s.inicio).getDay())).length,
+      cansancio: round(mean(ck.map(c => c.cansancio).filter(Number.isFinite)), 1),
+      antihistaminico: ck.filter(c => c.antihistaminico).length,
+      alcohol: ck.filter(c => c.alcohol).length,
+      juegos: Object.fromEntries(Object.entries(juegos).map(([id, j]) => [id, {
+        veces: j.perfs.length, perf: round(mean(j.perfs), 2), nivelIni: j.nivelIni, nivelFin: j.niveles.at(-1), niveles: j.niveles,
+      }])),
+    };
+  }
+
+  // Campos numéricos de primer nivel de dos resultados de evaluación de la misma prueba.
+  function compararEval(antes = {}, ahora = {}) {
+    return Object.keys({ ...antes, ...ahora })
+      .filter(k => k !== 'aprendidoEn' && (typeof antes[k] === 'number' || typeof ahora[k] === 'number'))
+      .map(k => ({ campo: k, antes: antes[k] ?? null, ahora: ahora[k] ?? null }));
+  }
+
   const api = {
+    evolucion, compararEval,
     pick, shuffle, clamp, mean, sd, median, round, probit, dprime,
     norm, toWords, lev, matchRecall, fluencyCount,
     TOL_CAPS, tolKey, tolMove, tolDistances, tolProblem,

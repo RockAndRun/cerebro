@@ -52,3 +52,25 @@ test('nivel adaptativo y selección de juegos por dominio', () => {
   const ids = L.pickGames(cfg, 2, ['a']);
   assert.deepEqual(ids.slice().sort(), ['b', 'c']);
 });
+
+test('evolución: agrupa entrenos del periodo por juego y resume el contexto', () => {
+  const s = (inicio, resultados, checkin = {}) => ({ tipo: 'entreno', inicio, fin: inicio, checkin, resultados });
+  const sesiones = [
+    s('2026-11-02T19:00:00Z', { nback: { nivel: 3, perf: 0.8, nuevoNivel: 4 } }, { cansancio: 2, antihistaminico: true }),
+    s('2026-11-10T19:00:00Z', { nback: { nivel: 4, perf: 0.6, nuevoNivel: 4 }, stroop: { error: 'x' } }, { cansancio: 4 }),
+    s('2026-10-01T19:00:00Z', { nback: { nivel: 1, perf: 1, nuevoNivel: 2 } }),
+    { tipo: 'evaluacion', inicio: '2026-11-05T19:00:00Z', resultados: { nback: { perf: 0 } } },
+  ];
+  const e = L.evolucion(sesiones, Date.parse('2026-11-01'), Date.parse('2026-12-01'));
+  assert.equal(e.sesiones, 2);
+  assert.equal(e.cansancio, 3);
+  assert.equal(e.antihistaminico, 1);
+  assert.deepEqual(e.juegos.nback, { veces: 2, perf: 0.7, nivelIni: 3, nivelFin: 4, niveles: [4, 4] });
+  assert.equal(e.juegos.stroop, undefined);
+  assert.equal(L.evolucion([], 0, 1).cansancio, null);
+});
+
+test('comparar evaluaciones: solo campos numéricos', () => {
+  const c = L.compararEval({ total: 30, ensayos: [1], aprendidoEn: 5 }, { total: 34, intrusiones: 1 });
+  assert.deepEqual(c, [{ campo: 'total', antes: 30, ahora: 34 }, { campo: 'intrusiones', antes: null, ahora: 1 }]);
+});

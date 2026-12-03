@@ -167,6 +167,51 @@
     return inicio();
   }
 
+  // ---------- Evolución ----------
+  const DIA = 86400000;
+  const nombreDe = id => (TAREAS[id] ? TAREAS[id].nombre : id);
+  // Mini gráfica del nivel tras cada partida (1 abajo, NIVEL_MAX arriba).
+  function linea(niveles) {
+    if (niveles.length < 2) return '';
+    const pts = niveles.map((n, i) => `${(i / (niveles.length - 1) * 100).toFixed(1)},${(22 - (n - 1) / (Logic.NIVEL_MAX - 1) * 20).toFixed(1)}`).join(' ');
+    return `<svg viewBox="0 0 100 24" width="110" height="26" preserveAspectRatio="none" aria-hidden="true" style="vertical-align:middle;color:var(--pri)">
+      <polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+  }
+
+  function comparacionEvaluaciones(sesiones) {
+    const evals = sesiones.filter(s => s.tipo === 'evaluacion' && s.fin);
+    if (evals.length < 2) return `<p class="small">La comparación de evaluaciones aparecerá cuando tengas dos (llevas ${evals.length}).</p>`;
+    const [a, b] = evals.slice(-2);
+    const filas = ORDEN_EVAL.filter(id => a.resultados[id] || b.resultados[id]).map(id => {
+      const c = Logic.compararEval(a.resultados[id], b.resultados[id]);
+      const det = c.map(x => `${esc(x.campo)}: ${x.antes ?? '—'} → <b>${x.ahora ?? '—'}</b>`).join(' · ');
+      return `<li><b>${nombreDe(id)}</b><br><span class="small">${det || 'sin datos numéricos'}</span></li>`;
+    }).join('');
+    return `<p class="small">${fecha(a.inicio)} → ${fecha(b.inicio)}. En tiempos, menos es mejor; diferencias pequeñas son ruido.</p>
+      <details><summary>Ver prueba a prueba</summary><ul class="list">${filas}</ul></details>`;
+  }
+
+  async function evolucion(dias = 30) {
+    const d = DB.load();
+    const ahora = Date.now();
+    const e = Logic.evolucion(d.sesiones, dias ? ahora - dias * DIA : 0, ahora + 1);
+    const juegos = Object.entries(e.juegos).sort(([x], [y]) => nombreDe(x).localeCompare(nombreDe(y))).map(([id, j]) =>
+      `<li><b>${nombreDe(id)}</b> ${linea(j.niveles)}<br>
+        <span class="small">Nivel ${j.nivelIni} → <b>${j.nivelFin}</b> · acierto medio ${pct(j.perf)} · ${j.veces} ${j.veces === 1 ? 'vez' : 'veces'}</span></li>`).join('');
+    const periodo = b => `<button class="big ${b === dias ? '' : 'alt'}" data-v="${b}">${b ? `Últimos ${b} días` : 'Todo'}</button>`;
+    const v = await ask(`<h2>Evolución</h2>
+      <div style="display:flex;gap:8px">${periodo(30)}${periodo(60)}${periodo(0)}</div>
+      <h3>Constancia</h3>
+      <p>${e.sesiones} sesiones (${e.finde} en fin de semana)${e.cansancio != null ? ` · cansancio medio ${String(e.cansancio).replace('.', ',')}` : ''}</p>
+      ${e.antihistaminico || e.alcohol ? `<p class="small">Con antihistamínico: ${e.antihistaminico} · con alcohol: ${e.alcohol}</p>` : ''}
+      <h3>Juegos</h3>
+      <p class="small">El nivel sube cuando aciertas mucho, así que el acierto se mantiene parecido: lo que indica progreso es el nivel.</p>
+      <ul class="list">${juegos || '<li>No hay entrenos en este periodo</li>'}</ul>
+      <h3>Evaluaciones</h3>${comparacionEvaluaciones(d.sesiones)}
+      <button class="big" data-v="inicio">Volver</button>`);
+    return v === 'inicio' ? inicio() : evolucion(+v);
+  }
+
   // ---------- Inicio ----------
   async function inicio() {
     const plan = await cargarPlan();
@@ -189,6 +234,7 @@
       ${botonEval}
       <button class="big ${ultimaEval || d.evalEnCurso ? '' : 'alt'}" data-v="entreno">Entrenamiento de hoy (≈15 min)</button>
       ${pend ? `<button class="big warn" data-v="drive">Guardar resultados (${pend} pendiente${pend > 1 ? 's' : ''})</button>` : ''}
+      <button class="big alt" data-v="evo">Evolución</button>
       <button class="big alt" data-v="hist">Historial</button>
       ${ultimaEval && !botonEval ? '<button class="link" data-v="eval">Hacer una evaluación ahora</button>' : ''}
       ${UI.hasMic ? '' : '<p class="small warn-text">Este navegador no permite reconocer voz: en las pruebas habladas tendrás que escribir. Usa Chrome en Android.</p>'}`);
@@ -196,6 +242,7 @@
     if (v === 'entreno') return entreno();
     if (v === 'drive') return enviar();
     if (v === 'hist') return historial();
+    if (v === 'evo') return evolucion();
     return inicio();
   }
 
