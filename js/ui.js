@@ -236,7 +236,8 @@ const Envio = (() => {
     return d.sesiones.filter(s => s.fin && !d.enviadas.includes(marca(s)));
   };
 
-  // Devuelve true si se envió; false si el usuario canceló.
+  // Devuelve true si se compartió; false si el usuario canceló.
+  // No marca como enviadas: Android no avisa si Dropbox falla después; eso lo confirma el usuario.
   async function enviarPendientes() {
     const ses = pendientes();
     if (!ses.length) return true;
@@ -246,9 +247,11 @@ const Envio = (() => {
       if (e.name === 'AbortError') return false;
       throw e;
     }
-    DB.update(d => ({ ...d, enviadas: d.enviadas.concat(ses.map(marca)) }));
     return true;
   }
+
+  const confirmarEnviadas = () =>
+    DB.update(d => ({ ...d, enviadas: d.enviadas.concat(pendientes().map(marca)) }));
 
   async function exportarTodo() {
     const d = DB.load();
@@ -260,5 +263,5 @@ const Envio = (() => {
     }
   }
 
-  return { pendientes, enviarPendientes, exportarTodo };
+  return { pendientes, enviarPendientes, confirmarEnviadas, exportarTodo };
 })();

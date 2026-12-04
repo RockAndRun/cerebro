@@ -140,9 +140,14 @@
   async function enviar() {
     try {
       const ok = await Envio.enviarPendientes();
-      await intro(ok ? 'Enviado' : 'No enviado', ok
-        ? '<p>Resultados entregados. Comprueba que los guardaste en la carpeta <b>Cerebro-datos</b> de Dropbox.</p>'
-        : '<p>Has cancelado el envío. Quedan pendientes y podrás enviarlos desde el inicio.</p>', 'Volver al inicio');
+      if (!ok) {
+        await intro('No enviado', '<p>Has cancelado el envío. Quedan pendientes y podrás enviarlos desde el inicio.</p>', 'Volver al inicio');
+        return inicio();
+      }
+      const v = await ask(`<h2>¿Se ha guardado?</h2><p>Abre Dropbox y mira si el archivo está en la carpeta <b>Cerebro-datos</b>.</p>
+        <button class="big" data-v="si">Sí, está en Dropbox</button><button class="big warn" data-v="no">No está</button>`);
+      if (v === 'si') Envio.confirmarEnviadas();
+      else await intro('Sigue pendiente', '<p>Los resultados siguen guardados en el móvil. Vuelve a intentarlo desde el inicio con «Guardar resultados».</p>', 'Volver al inicio');
     } catch (e) {
       await intro('No se pudo enviar', `<p>${esc(e.message || e)}</p><p>Los resultados siguen guardados en el móvil.</p>`, 'Volver al inicio');
     }
