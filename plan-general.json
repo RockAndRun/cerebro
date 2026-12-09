@@ -1,0 +1,21 @@
+{
+  "version": "general-2026-12-09",
+  "juegosPorSesion": 4,
+  "juegosFinDeSemana": 4,
+  "diasEntreEvaluaciones": 120,
+  "juegos": {
+    "palabras": { "peso": 1 },
+    "digitos": { "peso": 1 },
+    "atencion": { "peso": 1 },
+    "fluidez": { "peso": 1 },
+    "simbolos": { "peso": 1 },
+    "trazos": { "peso": 1 },
+    "stroop": { "peso": 1 },
+    "torre": { "peso": 1 },
+    "nback": { "peso": 1 },
+    "cambio": { "peso": 1 },
+    "series": { "peso": 1 }
+  },
+  "nivelForzado": {},
+  "mensaje": "Unos 15 minutos casi todos los días. La constancia es lo que más cuenta."
+}

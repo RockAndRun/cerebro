@@ -16,10 +16,17 @@
   const esFinde = () => [0, 6].includes(new Date().getDay());
   const hoy = () => new Date().toDateString();
 
+  // Otra persona entra con ?perfil=general: se recuerda en su móvil, usa plan-general.json y no menciona Dropbox.
+  const PERFIL = (() => {
+    const p = new URLSearchParams(location.search).get('perfil');
+    if (p && /^[a-z]+$/.test(p)) localStorage.setItem('cerebro.perfil', p);
+    return localStorage.getItem('cerebro.perfil') || '';
+  })();
+
   // plan.json lo edita Claude tras revisar los resultados. Se valida por si llega roto.
   async function cargarPlan() {
     try {
-      const r = await fetch('plan.json', { cache: 'no-store' });
+      const r = await fetch(PERFIL ? `plan-${PERFIL}.json` : 'plan.json', { cache: 'no-store' });
       if (!r.ok) return PLAN_DEFECTO;
       const p = await r.json();
       return {
@@ -144,8 +151,9 @@
         await intro('No enviado', '<p>Has cancelado el envío. Quedan pendientes y podrás enviarlos desde el inicio.</p>', 'Volver al inicio');
         return inicio();
       }
-      const v = await ask(`<h2>¿Se ha guardado?</h2><p>Abre Dropbox y mira si el archivo está en la carpeta <b>Cerebro-datos</b>.</p>
-        <button class="big" data-v="si">Sí, está en Dropbox</button><button class="big warn" data-v="no">No está</button>`);
+      const v = await ask(`<h2>¿Se ha guardado?</h2>${PERFIL
+        ? '<p>Mira si el archivo está donde lo has guardado (Google Drive, Descargas, correo…).</p><button class="big" data-v="si">Sí, está guardado</button>'
+        : '<p>Abre Dropbox y mira si el archivo está en la carpeta <b>Cerebro-datos</b>.</p><button class="big" data-v="si">Sí, está en Dropbox</button>'}<button class="big warn" data-v="no">No está</button>`);
       if (v === 'si') Envio.confirmarEnviadas();
       else await intro('Sigue pendiente', '<p>Los resultados siguen guardados en el móvil. Vuelve a intentarlo desde el inicio con «Guardar resultados».</p>', 'Volver al inicio');
     } catch (e) {
