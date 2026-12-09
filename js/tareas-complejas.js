@@ -6,9 +6,9 @@
   // ---------- N-back ----------
   const LETRAS_NB = ['B', 'F', 'K', 'M', 'P', 'R', 'S', 'T'];
 
-  async function bloqueNback(n, len, isi) {
+  async function bloqueNback(n, len, isi, etiqueta = '') {
     const { seq, isTarget } = genNback(n, len, 0.3, LETRAS_NB);
-    show(`<p class="center"><b>${n}-back</b>: pulsa si la letra es igual a la de hace ${n}</p>
+    show(`${etiqueta ? `<p class="small center">${etiqueta}</p>` : ''}<p class="center"><b>${n}-back</b>: pulsa si la letra es igual a la de hace ${n}</p>
       <div class="stage"><div class="stim" id="s"></div></div><button class="big" id="m">Coincide</button>`);
     const resp = responder($('#m'), () => 1);
     await sleep(1000);
@@ -46,7 +46,9 @@
       const n = nivel <= 3 ? 2 : nivel <= 6 ? 3 : 4;
       const isi = 2500 - 200 * ((nivel - 1) % 3);
       await intro(`N-back (${n} atrás)`, `${n <= 3 ? introNback(n) : '<p>Pulsa «Coincide» cuando la letra sea igual a la de <b>4 posiciones antes</b>.</p>'}<p>Dos rondas.</p>`);
-      const rondas = [await bloqueNback(n, 20 + n, isi), await bloqueNback(n, 20 + n, isi)];
+      const r1 = await bloqueNback(n, 20 + n, isi, 'Ronda 1 de 2');
+      await intro('2.ª ronda', `<p>Primera ronda terminada. Ahora la segunda, igual que la anterior (${n} atrás).</p>`);
+      const rondas = [r1, await bloqueNback(n, 20 + n, isi, 'Ronda 2 de 2')];
       const perf = rondas.reduce((s, r) => s + clamp(tasa(r.aciertos, r.omisiones) - tasa(r.falsasAlarmas, r.rechazos), 0, 1), 0) / 2;
       return { perf, metricas: { n, intervaloMs: isi, rondas } };
     },
